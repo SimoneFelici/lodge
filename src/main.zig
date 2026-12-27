@@ -44,7 +44,7 @@ pub const std_options: std.Options = .{
 var vms_dir: std.Io.Dir = undefined;
 var config_dir: std.Io.Dir = undefined;
 var settings: Settings = .{};
-var vms: []const Vm = &.{};
+var vms: []Vm = &.{};
 
 pub fn appInit(win: *dvui.Window) !void {
     _ = win;
@@ -77,33 +77,7 @@ pub fn appFrame() !dvui.App.Result {
 
     if (dvui.button(@src(), "New VM", .{}, .{ .style = .highlight })) new_vm = .{ .open = true };
 
-    {
-        var scroll = dvui.scrollArea(@src(), .{}, .{ .expand = .both });
-        defer scroll.deinit();
-
-        for (vms, 0..) |vm, i| {
-            var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
-                .id_extra = i,
-                .expand = .horizontal,
-            });
-            defer row.deinit();
-
-            dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
-
-            if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
-                startVm(vm) catch |err| dvui.dialog(@src(), .{}, .{
-                    .id_extra = i,
-                    .title = vm.config.name,
-                    .message = switch (err) {
-                        error.DiskNotFound => "The disk of this virtual machine is missing",
-                        else => @errorName(err),
-                    },
-                });
-            }
-
-            if (dvui.button(@src(), "Edit", .{}, .{ .gravity_x = 1.0 })) edit_vm = .open(vm);
-        }
-    }
+    vmList();
 
     const created = new_vm.frame(vms_dir, host);
     const edited = edit_vm.frame(vms_dir, host);
@@ -115,7 +89,71 @@ pub fn appFrame() !dvui.App.Result {
     return .ok;
 }
 
-// Open app folders
+fn vmList() void {
+    var scroll = dvui.scrollArea(@src(), .{}, .{ .expand = .both });
+    defer scroll.deinit();
+
+    var reorder = dvui.reorder(@src(), .{}, .{ .expand = .horizontal });
+    defer reorder.deinit();
+
+    var rows = dvui.box(@src(), .{}, .{ .expand = .both });
+    defer rows.deinit();
+
+    var dragged: ?usize = null;
+    var target: ?usize = null;
+
+    for (vms, 0..) |vm, i| {
+        var reorderable = reorder.reorderable(@src(), .{}, .{
+            .id_extra = i,
+            .expand = .horizontal,
+        });
+        defer reorderable.deinit();
+
+        if (reorderable.removed()) {
+            dragged = i;
+        } else if (reorderable.insertBefore()) {
+            target = i;
+        }
+
+        var row = dvui.box(@src(), .{ .dir = .horizontal }, .{
+            .expand = .both,
+            .background = true,
+            .style = .window,
+        });
+        defer row.deinit();
+
+        _ = dvui.ReorderWidget.draggable(@src(), .{ .reorderable = reorderable }, .{
+            .min_size_content = .all(22),
+            .gravity_y = 0.5,
+        });
+
+        dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
+
+        if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
+            vm.start(dvui.currentWindow().arena(), dvui.io, vms_dir) catch |err| dvui.dialog(@src(), .{}, .{
+                .id_extra = i,
+                .title = vm.config.name,
+                .message = switch (err) {
+                    error.DiskNotFound => "disk.qcow2 is missing from the virtual machine folder",
+                    else => @errorName(err),
+                },
+            });
+        }
+
+        if (dvui.button(@src(), "Edit", .{}, .{ .gravity_x = 1.0 })) edit_vm = .open(vm);
+    }
+
+    // New VMs are at the bottom
+    if (reorder.finalSlot()) target = vms.len;
+
+    if (dragged != null and target != null) {
+        dvui.ReorderWidget.reorderSlice(Vm, vms, dragged.?, target.?);
+        updateOrder() catch |err| std.log.err("cannot update the VM order: {t}", .{err});
+        settings.save(dvui.io, config_dir) catch |err| std.log.err("cannot save settings.zon: {t}", .{err});
+    }
+}
+
+// Open lodge folders
 fn openDir(folder: known_folders.KnownFolder) !std.Io.Dir {
     const init = dvui.App.main_init.?;
 
@@ -127,7 +165,6 @@ fn openDir(folder: known_folders.KnownFolder) !std.Io.Dir {
     });
 }
 
-/// Reads the VMs from disk and keeps them in order
 fn loadVms() !void {
     const init = dvui.App.main_init.?;
     const arena = init.arena.allocator();
@@ -135,14 +172,15 @@ fn loadVms() !void {
     const list = try Vm.list(arena, init.io, vms_dir);
     settings.sort(list);
     vms = list;
-
-    const order = try arena.alloc([]const u8, list.len);
-    for (order, list) |*folder, vm| folder.* = vm.folder;
-    settings.order = order;
+    try updateOrder();
 }
 
-fn startVm(vm: Vm) !void {
-    _ = try vm.start(dvui.currentWindow().arena(), dvui.io, vms_dir);
+fn updateOrder() !void {
+    const arena = dvui.App.main_init.?.arena.allocator();
+
+    const order = try arena.alloc([]const u8, vms.len);
+    for (order, vms) |*folder, vm| folder.* = vm.folder;
+    settings.order = order;
 }
 
 test {

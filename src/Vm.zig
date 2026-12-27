@@ -27,7 +27,7 @@ pub fn create(
     try config.save(io, vm_dir);
 }
 
-pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) !std.process.Child {
+pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) !void {
     const vm_dir = try vms_dir.openDir(io, vm.folder, .{});
     defer vm_dir.close(io);
 
@@ -36,7 +36,7 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) 
     const log = try vm_dir.createFile(io, "qemu.log", .{});
     defer log.close(io);
 
-    return std.process.spawn(io, .{
+    _ = try std.process.spawn(io, .{
         .argv = try qemu.args(arena, vm.config),
         .cwd = .{ .dir = vm_dir },
         .stdin = .ignore,
