@@ -5,6 +5,9 @@ const Host = @import("Host.zig");
 
 const NewVm = @This();
 
+const c = dvui.backend.c;
+const iso_filter = [_]c.SDL_DialogFileFilter{.{ .name = "ISO images (*.iso)", .pattern = "iso" }};
+
 open: bool = false,
 cores: f32 = 4,
 ram_gib: f32 = 4,
@@ -52,15 +55,12 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
         .interval = 1,
     }, .{ .expand = .horizontal });
 
+    const iso = dvui.dataGetSlice(null, .zero, "iso", []const u8);
     var iso_row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
     if (dvui.button(@src(), "Browse", .{}, .{ .gravity_x = 1.0 })) {
-        const selected = dvui.dialogNativeFileOpen(dvui.currentWindow().arena(), .{
-            .filters = &.{"*.iso"},
-            .filter_description = "ISO images (*.iso)",
-        }) catch null;
-        if (selected) |path| dvui.dataSetSlice(null, window.data().id, "iso", @as([]const u8, path));
+        const win = dvui.currentWindow();
+        c.SDL_ShowOpenFileDialog(isoSelected, win, win.backend.impl.window, &iso_filter, 1, null, false);
     }
-    const iso = dvui.dataGetSlice(null, window.data().id, "iso", []const u8);
     dvui.label(@src(), "{s}", .{if (iso) |path| std.fs.path.basename(path) else "No ISO selected"}, .{ .gravity_y = 0.5 });
     iso_row.deinit();
 
@@ -72,7 +72,7 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
             .subwindow_id = window.data().id,
             .message = switch (err) {
                 error.PathAlreadyExists => "A virtual machine with this name already exists",
-                error.InvalidName => "The name cannot be empty or contain /",
+                error.InvalidName => "Invalid name",
                 else => @errorName(err),
             },
         });
@@ -92,4 +92,16 @@ fn create(self: *NewVm, name: []const u8, iso: ?[]const u8, vms_dir: std.Io.Dir)
         .ram_mib = ram_gib * 1024,
         .iso = iso,
     }, @round(self.disk_gib));
+}
+
+fn isoSelected(userdata: ?*anyopaque, files: [*c]const [*c]const u8, _: c_int) callconv(.c) void {
+    const win: *dvui.Window = @ptrCast(@alignCast(userdata.?));
+    if (files == null) {
+        dvui.dialog(@src(), .{}, .{ .window = win, .title = "Cannot open the file dialog", .message = std.mem.span(c.SDL_GetError()) });
+        return;
+    }
+    if (files[0] == null) return;
+    const path: []const u8 = std.mem.span(files[0]);
+    dvui.dataSetSlice(win, .zero, "iso", path);
+    dvui.refresh(win, @src(), null);
 }

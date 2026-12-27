@@ -48,9 +48,6 @@ pub fn appInit(win: *dvui.Window) !void {
     vms_dir = try Vm.openVmsDir(arena, init.io, init.environ_map);
     vms = try Vm.list(arena, init.io, vms_dir);
     host = try Host.read();
-
-    // https://github.com/david-vanderson/dvui/issues/717
-    dvui.ButtonWidget.defaults.padding = .{ .x = 6, .y = 7, .w = 6, .h = 5 };
 }
 
 pub fn appDeinit(win: *dvui.Window) void {

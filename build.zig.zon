@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .dvui = .{
-            .url = "git+https://github.com/david-vanderson/dvui?ref=main#04aa7746b356401585a8d82a1026309344adc7cd",
-            .hash = "dvui-0.6.0-dev-AQFJmZ95BAHedGdkgxYisUBqZAdXCMjxn_l6CeNFPnfM",
+            .url = "git+https://github.com/david-vanderson/dvui?ref=main#5e41f7dd20b2bdbdea4b199d810bdf9a8d501f8a",
+            .hash = "dvui-0.6.0-dev-AQFJmXF5BAHFTvGPuxuyJ_qCjSBxwdBkS6Wr90zwBpHQ",
         },
     },
     .paths = .{
