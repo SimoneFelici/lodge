@@ -1,7 +1,7 @@
 .{
-    .name = .fireman,
+    .name = .lodge,
     .version = "0.0.0",
-    .fingerprint = 0x43f80267e4989666,
+    .fingerprint = 0xa11f814fcc2accf0,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .dvui = .{

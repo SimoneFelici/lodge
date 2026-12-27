@@ -16,15 +16,15 @@ pub const dvui_app: dvui.App = .{
 
 fn startOptions() dvui.App.StartOptions {
     _ = dvui.backend.c.SDL_SetAppMetadata(
-        "Fireman",
+        "lodge",
         "0.1.0",
-        "industries.eternalblue.Fireman",
+        "industries.eternalblue.lodge",
     );
 
     return .{
         .size = .{ .w = 800.0, .h = 600.0 },
-        .title = "Fireman",
-        .app = "Fireman",
+        .title = "lodge",
+        .app = "lodge",
         .org = "industries.eternalblue",
         .window_init_options = .{ .keybinds_zoom = true },
     };

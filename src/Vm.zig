@@ -32,7 +32,7 @@ pub fn openVmsDir(
     io: std.Io,
     environ: *const std.process.Environ.Map,
 ) !std.Io.Dir {
-    const path = try std.fs.path.join(arena, &.{ try dataPath(arena, environ), "fireman" });
+    const path = try std.fs.path.join(arena, &.{ try dataPath(arena, environ), "lodge" });
     return std.Io.Dir.cwd().createDirPathOpen(io, path, .{
         .open_options = .{ .iterate = true },
     });

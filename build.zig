@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     const dvui = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 });
 
     const exe = b.addExecutable(.{
-        .name = "Fireman",
+        .name = "lodge",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
