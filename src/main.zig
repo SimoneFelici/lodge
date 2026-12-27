@@ -2,9 +2,11 @@ const std = @import("std");
 const dvui = @import("dvui");
 const Vm = @import("Vm.zig");
 const NewVm = @import("NewVm.zig");
+const EditVm = @import("EditVm.zig");
 const Host = @import("Host.zig");
 
 var new_vm: NewVm = .{};
+var edit_vm: EditVm = .{};
 var host: Host = undefined;
 
 pub const dvui_app: dvui.App = .{
@@ -88,10 +90,14 @@ pub fn appFrame() !dvui.App.Result {
                     },
                 });
             }
+
+            if (dvui.button(@src(), "Edit", .{}, .{ .gravity_x = 1.0 })) edit_vm = .open(vm);
         }
     }
 
-    if (new_vm.frame(vms_dir, host)) {
+    const created = new_vm.frame(vms_dir, host);
+    const edited = edit_vm.frame(vms_dir, host);
+    if (created or edited) {
         const arena = dvui.App.main_init.?.arena.allocator();
         vms = Vm.list(arena, dvui.io, vms_dir) catch |err| {
             std.log.err("cannot read VM list: {t}", .{err});

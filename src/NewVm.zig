@@ -61,5 +61,5 @@ fn create(self: *NewVm, name: []const u8, vms_dir: std.Io.Dir) !void {
         .os = .linux,
     };
     self.settings.apply(&config);
-    try Vm.create(dvui.currentWindow().arena(), dvui.io, vms_dir, config, @round(self.settings.disk_gib));
+    try Vm.create(dvui.currentWindow().arena(), dvui.io, vms_dir, config, self.settings.disk_gib);
 }
