@@ -67,6 +67,10 @@ pub fn isoPicker(self: *VmSettings) void {
         const win = dvui.currentWindow();
         c.SDL_ShowOpenFileDialog(isoSelected, win, win.backend.impl.window, &iso_filter, 1, null, false);
     }
+    if (self.iso != null and dvui.button(@src(), "Remove", .{}, .{ .gravity_x = 1.0, .style = .err })) {
+        self.iso = null;
+        dvui.dataRemove(null, .zero, "iso");
+    }
     dvui.label(@src(), "{s}", .{if (self.iso) |path| std.fs.path.basename(path) else "No ISO selected"}, .{ .gravity_y = 0.5 });
 }
 

@@ -80,7 +80,7 @@ pub fn appFrame() !dvui.App.Result {
 
             dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
 
-            if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0 })) {
+            if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
                 startVm(vm) catch |err| dvui.dialog(@src(), .{}, .{
                     .id_extra = i,
                     .title = vm.config.name,
