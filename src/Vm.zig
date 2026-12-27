@@ -27,27 +27,6 @@ pub fn create(
     try config.save(io, vm_dir);
 }
 
-pub fn openVmsDir(
-    arena: std.mem.Allocator,
-    io: std.Io,
-    environ: *const std.process.Environ.Map,
-) !std.Io.Dir {
-    const path = try std.fs.path.join(arena, &.{ try dataPath(arena, environ), "lodge" });
-    return std.Io.Dir.cwd().createDirPathOpen(io, path, .{
-        .open_options = .{ .iterate = true },
-    });
-}
-
-/// XDG_DATA_HOME
-/// ~/.local/share when it is not set
-fn dataPath(arena: std.mem.Allocator, environ: *const std.process.Environ.Map) ![]const u8 {
-    if (environ.get("XDG_DATA_HOME")) |path| {
-        if (std.fs.path.isAbsolute(path)) return path;
-    }
-    const home = environ.get("HOME") orelse return error.HomeNotSet;
-    return std.fs.path.join(arena, &.{ home, ".local/share" });
-}
-
 pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) !std.process.Child {
     const vm_dir = try vms_dir.openDir(io, vm.folder, .{});
     defer vm_dir.close(io);
@@ -67,7 +46,7 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) 
 }
 
 /// Lists folders with a config.zon
-pub fn list(arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) ![]const Vm {
+pub fn list(arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) ![]Vm {
     var vms: std.ArrayList(Vm) = .empty;
 
     var iterator = vms_dir.iterate();

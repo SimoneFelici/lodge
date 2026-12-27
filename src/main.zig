@@ -1,9 +1,11 @@
 const std = @import("std");
 const dvui = @import("dvui");
+const known_folders = @import("known_folders");
 const Vm = @import("Vm.zig");
 const NewVm = @import("NewVm.zig");
 const EditVm = @import("EditVm.zig");
 const Host = @import("Host.zig");
+const Settings = @import("Settings.zig");
 
 var new_vm: NewVm = .{};
 var edit_vm: EditVm = .{};
@@ -40,6 +42,8 @@ pub const std_options: std.Options = .{
 };
 
 var vms_dir: std.Io.Dir = undefined;
+var config_dir: std.Io.Dir = undefined;
+var settings: Settings = .{};
 var vms: []const Vm = &.{};
 
 pub fn appInit(win: *dvui.Window) !void {
@@ -47,14 +51,20 @@ pub fn appInit(win: *dvui.Window) !void {
     const init = dvui.App.main_init.?;
     const arena = init.arena.allocator();
 
-    vms_dir = try Vm.openVmsDir(arena, init.io, init.environ_map);
-    vms = try Vm.list(arena, init.io, vms_dir);
+    vms_dir = try openDir(.data);
+    config_dir = try openDir(.local_configuration);
+    settings = Settings.load(arena, init.io, config_dir) catch |err| blk: {
+        std.log.warn("cannot read settings.zon: {t}", .{err});
+        break :blk .{};
+    };
+    try loadVms();
     host = try Host.read();
 }
 
 pub fn appDeinit(win: *dvui.Window) void {
     _ = win;
     vms_dir.close(dvui.App.main_init.?.io);
+    config_dir.close(dvui.App.main_init.?.io);
 }
 
 pub fn appFrame() !dvui.App.Result {
@@ -98,14 +108,37 @@ pub fn appFrame() !dvui.App.Result {
     const created = new_vm.frame(vms_dir, host);
     const edited = edit_vm.frame(vms_dir, host);
     if (created or edited) {
-        const arena = dvui.App.main_init.?.arena.allocator();
-        vms = Vm.list(arena, dvui.io, vms_dir) catch |err| {
-            std.log.err("cannot read VM list: {t}", .{err});
-            return .ok;
-        };
+        loadVms() catch |err| std.log.err("cannot read VM list: {t}", .{err});
+        settings.save(dvui.io, config_dir) catch |err| std.log.err("cannot save settings.zon: {t}", .{err});
     }
 
     return .ok;
+}
+
+// Open app folders
+fn openDir(folder: known_folders.KnownFolder) !std.Io.Dir {
+    const init = dvui.App.main_init.?;
+
+    const base = try known_folders.open(init.io, init.gpa, init.environ_map, folder, .{}) orelse return error.FolderNotFound;
+    defer base.close(init.io);
+
+    return base.createDirPathOpen(init.io, "lodge", .{
+        .open_options = .{ .iterate = true },
+    });
+}
+
+/// Reads the VMs from disk and keeps them in order
+fn loadVms() !void {
+    const init = dvui.App.main_init.?;
+    const arena = init.arena.allocator();
+
+    const list = try Vm.list(arena, init.io, vms_dir);
+    settings.sort(list);
+    vms = list;
+
+    const order = try arena.alloc([]const u8, list.len);
+    for (order, list) |*folder, vm| folder.* = vm.folder;
+    settings.order = order;
 }
 
 fn startVm(vm: Vm) !void {

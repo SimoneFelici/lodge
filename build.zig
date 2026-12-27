@@ -4,7 +4,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const dvui = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 });
+    const dvui = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 }).module("dvui_sdl3");
+    const known_folders = b.dependency("known_folders", .{ .target = target, .optimize = optimize }).module("known-folders");
 
     const exe = b.addExecutable(.{
         .name = "lodge",
@@ -13,7 +14,8 @@ pub fn build(b: *std.Build) void {
             .target = target,
             .optimize = optimize,
             .imports = &.{
-                .{ .name = "dvui", .module = dvui.module("dvui_sdl3") },
+                .{ .name = "dvui", .module = dvui },
+                .{ .name = "known_folders", .module = known_folders },
             },
         }),
     });
