@@ -12,6 +12,10 @@
             .url = "git+https://github.com/ziglibs/known-folders.git#c7a8a1974ccf8b5b022ee7f4b13fd734cdd89ae1",
             .hash = "known_folders-0.0.0-Fy-PJiLLAABzqCdF6GWFmE36oCwioOh6Uxj4FF1Neanr",
         },
+        .qmp = .{
+            .url = "git+https://github.com/SimoneFelici/zig-qmp#3b36358feb2c950ba6513306482aca529a2ceccfe9ad97a5cc3d95c01f6887d0",
+            .hash = "qmp-0.1.0-yuhglLonAAATQ3cy3-q_5yJIsuoMfb7VcMs6_FcNu563",
+        },
     },
     .paths = .{
         "build.zig",

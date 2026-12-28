@@ -2,7 +2,7 @@ const std = @import("std");
 const VmConfig = @import("VmConfig.zig");
 
 /// QEMU cmds
-pub fn args(arena: std.mem.Allocator, config: VmConfig) ![]const []const u8 {
+pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Handle) ![]const []const u8 {
     var list: std.ArrayList([]const u8) = .empty;
 
     try list.appendSlice(arena, &.{
@@ -29,6 +29,10 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig) ![]const []const u8 {
         "driver=qcow2,node-name=disk,discard=unmap,file.driver=file,file.filename=disk.qcow2",
         "-device",
         "virtio-blk-pci,drive=disk",
+        "-chardev",
+        try std.fmt.allocPrint(arena, "socket,id=qmp,fd={d},server=on,wait=off", .{socket}),
+        "-mon",
+        "chardev=qmp,mode=control",
     });
 
     if (config.iso) |iso| {

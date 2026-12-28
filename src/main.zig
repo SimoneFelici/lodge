@@ -10,6 +10,7 @@ const Settings = @import("Settings.zig");
 var new_vm: NewVm = .{};
 var edit_vm: EditVm = .{};
 var host: Host = undefined;
+var runtime_path: []const u8 = undefined;
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -51,8 +52,13 @@ pub fn appInit(win: *dvui.Window) !void {
     const init = dvui.App.main_init.?;
     const arena = init.arena.allocator();
 
+    // lodge folders
     vms_dir = try openDir(.data);
     config_dir = try openDir(.local_configuration);
+    const runtime = try known_folders.getPath(init.io, arena, init.environ_map, .runtime) orelse return error.FolderNotFound;
+    runtime_path = try std.Io.Dir.path.join(arena, &.{ runtime, "lodge" });
+    try std.Io.Dir.cwd().createDirPath(init.io, runtime_path);
+
     settings = Settings.load(arena, init.io, config_dir) catch |err| blk: {
         std.log.warn("cannot read settings.zon: {t}", .{err});
         break :blk .{};
@@ -130,7 +136,7 @@ fn vmList() void {
         dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
 
         if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
-            vm.start(dvui.currentWindow().arena(), dvui.io, vms_dir) catch |err| dvui.dialog(@src(), .{}, .{
+            vm.start(dvui.currentWindow().arena(), dvui.io, vms_dir, runtime_path) catch |err| dvui.dialog(@src(), .{}, .{
                 .id_extra = i,
                 .title = vm.config.name,
                 .message = switch (err) {

@@ -27,7 +27,7 @@ pub fn create(
     try config.save(io, vm_dir);
 }
 
-pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) !void {
+pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir, runtime_path: []const u8) !void {
     const vm_dir = try vms_dir.openDir(io, vm.folder, .{});
     defer vm_dir.close(io);
 
@@ -36,12 +36,24 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) 
     const log = try vm_dir.createFile(io, "qemu.log", .{});
     defer log.close(io);
 
+    // VM unix socket
+    const socket_path = try std.fmt.allocPrint(arena, "{s}/{s}.sock", .{ runtime_path, vm.folder });
+    std.Io.Dir.cwd().deleteFile(io, socket_path) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
+    const address: std.Io.net.UnixAddress = try .init(socket_path);
+    var server = try address.listen(io, .{});
+    defer server.deinit(io);
+    const socket: std.Io.File = .{ .handle = server.socket.handle, .flags = .{ .nonblocking = false } };
+
     _ = try std.process.spawn(io, .{
-        .argv = try qemu.args(arena, vm.config),
+        .argv = try qemu.args(arena, vm.config, socket.handle),
         .cwd = .{ .dir = vm_dir },
         .stdin = .ignore,
         .stdout = .{ .file = log },
         .stderr = .{ .file = log },
+        .inherit_files = &.{socket},
     });
 }
 
