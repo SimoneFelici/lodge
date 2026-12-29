@@ -36,7 +36,7 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.diskSlider();
     self.settings.isoPicker();
 
-    const clicked = dvui.button(@src(), "Create", .{}, .{ .style = .highlight, .gravity_x = 1.0 });
+    const clicked = dvui.buttonIcon(@src(), "Create", dvui.entypo.save, .{}, .{}, .{ .style = .highlight, .gravity_x = 1.0 });
     if (!clicked and !enter) return false;
 
     self.create(name, vms_dir) catch |err| {

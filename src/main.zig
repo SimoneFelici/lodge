@@ -92,7 +92,7 @@ pub fn appFrame() !dvui.App.Result {
     });
     defer background.deinit();
 
-    if (dvui.button(@src(), "New VM", .{}, .{ .style = .highlight })) new_vm = .{ .open = true };
+    if (dvui.buttonIcon(@src(), "New VM", dvui.entypo.plus, .{}, .{}, .{ .style = .highlight })) new_vm = .{ .open = true };
 
     vmList();
 
@@ -146,9 +146,10 @@ fn vmList() void {
 
         dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
 
-        const state: Connection.State = if (connections.get(vm.folder)) |connection| connection.state.load(.acquire) else .stopped;
+        const connection = connections.get(vm.folder);
+        const state: Connection.State = if (connection) |open| open.state.load(.acquire) else .stopped;
         switch (state) {
-            .stopped => if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
+            .stopped => if (dvui.buttonIcon(@src(), "Start", dvui.entypo.controller_play, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .highlight })) {
                 startVm(vm) catch |err| dvui.dialog(@src(), .{}, .{
                     .id_extra = i,
                     .title = vm.config.name,
@@ -159,10 +160,13 @@ fn vmList() void {
                 });
             },
             .starting => dvui.label(@src(), "Starting", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
-            .running => dvui.label(@src(), "Running", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
+            .running => {
+                if (dvui.buttonIcon(@src(), "Shut down", dvui.entypo.controller_stop, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 })) connection.?.send("system_powerdown");
+                if (dvui.buttonIcon(@src(), "Force off", dvui.entypo.power_plug, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .err })) connection.?.send("quit");
+            },
         }
 
-        if (dvui.button(@src(), "Edit", .{}, .{ .gravity_x = 1.0 })) edit_vm = .open(vm);
+        if (dvui.buttonIcon(@src(), "Edit", dvui.entypo.pencil, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 })) edit_vm = .open(vm);
     }
 
     // New VMs are at the bottom

@@ -47,11 +47,22 @@ fn listen(self: *Connection, gpa: std.mem.Allocator, window: *dvui.Window) void 
 
     while (self.client.next(gpa)) |next| {
         const message = next orelse return;
-        message.deinit();
+        defer message.deinit();
+        switch (message.value) {
+            .failure => |failure| std.log.err("QEMU: {s}", .{failure.desc}),
+            else => {},
+        }
     } else |err| std.log.info("QMP connection closed: {t}", .{err});
 }
 
 fn setState(self: *Connection, state: State, window: *dvui.Window) void {
     self.state.store(state, .release);
     dvui.refresh(window, @src(), null);
+}
+
+pub fn send(self: *Connection, command: []const u8) void {
+    _ = self.client.execute(command, {}) catch |err| {
+        std.log.err("cannot send {s} to QEMU: {t}", .{ command, err });
+        return;
+    };
 }

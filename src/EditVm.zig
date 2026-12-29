@@ -32,7 +32,7 @@ pub fn frame(self: *EditVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.memorySlider(host);
     self.settings.isoPicker();
 
-    if (!dvui.button(@src(), "Save", .{}, .{ .style = .highlight, .gravity_x = 1.0 })) return false;
+    if (!dvui.buttonIcon(@src(), "Save", dvui.entypo.save, .{}, .{}, .{ .style = .highlight, .gravity_x = 1.0 })) return false;
 
     self.save(vm, vms_dir) catch |err| {
         dvui.toast(@src(), .{
