@@ -50,7 +50,6 @@ var settings: Settings = .{};
 var vms: []Vm = &.{};
 
 pub fn appInit(win: *dvui.Window) !void {
-    _ = win;
     const init = dvui.App.main_init.?;
     const arena = init.arena.allocator();
 
@@ -67,6 +66,12 @@ pub fn appInit(win: *dvui.Window) !void {
     };
     try loadVms();
     host = try Host.read();
+
+    // Scan for running VMs
+    for (vms) |vm| connect(vm, win) catch |err| switch (err) {
+        error.FileNotFound, error.ConnectionRefused => {},
+        else => std.log.warn("cannot connect to {s}: {t}", .{ vm.config.name, err }),
+    };
 }
 
 pub fn appDeinit(win: *dvui.Window) void {
@@ -201,15 +206,20 @@ fn updateOrder() !void {
 }
 
 fn startVm(vm: Vm) !void {
-    const gpa = dvui.App.main_init.?.gpa;
     const window = dvui.currentWindow();
 
-    if (connections.fetchRemove(vm.folder)) |old| old.value.close(gpa, dvui.io);
+    if (connections.fetchRemove(vm.folder)) |old| old.value.close(dvui.App.main_init.?.gpa, dvui.io);
 
     try vm.start(window.arena(), dvui.io, vms_dir, runtime_path);
-    const connection = try Connection.open(gpa, dvui.io, window, try vm.socketPath(window.arena(), runtime_path));
-    errdefer connection.close(gpa, dvui.io);
-    try connections.put(gpa, vm.folder, connection);
+    try connect(vm, window);
+}
+
+fn connect(vm: Vm, window: *dvui.Window) !void {
+    const init = dvui.App.main_init.?;
+
+    const connection = try Connection.open(init.gpa, init.io, window, try vm.socketPath(window.arena(), runtime_path));
+    errdefer connection.close(init.gpa, init.io);
+    try connections.put(init.gpa, vm.folder, connection);
 }
 
 test {
