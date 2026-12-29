@@ -1,5 +1,10 @@
 const std = @import("std");
 
+const glyphs: []const []const u8 = &.{
+    "md-plus",   "md-play",         "md-power",       "md-power_plug_off",
+    "md-pencil", "md-content_save", "md-folder_open", "md-close",
+};
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -7,6 +12,7 @@ pub fn build(b: *std.Build) void {
     const dvui = b.dependency("dvui", .{ .target = target, .optimize = optimize, .backend = .sdl3 }).module("dvui_sdl3");
     const known_folders = b.dependency("known_folders", .{ .target = target, .optimize = optimize }).module("known-folders");
     const qmp = b.dependency("qmp", .{ .target = target, .optimize = optimize }).module("qmp");
+    const nerd_symbols = b.dependency("zig_nerd_symbols", .{ .glyphs = glyphs, .mono = true }).module("nerd_symbols");
 
     const exe = b.addExecutable(.{
         .name = "lodge",
@@ -18,6 +24,7 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "dvui", .module = dvui },
                 .{ .name = "known_folders", .module = known_folders },
                 .{ .name = "qmp", .module = qmp },
+                .{ .name = "nerd_symbols", .module = nerd_symbols },
             },
         }),
     });

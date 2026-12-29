@@ -16,6 +16,10 @@
             .url = "git+https://github.com/SimoneFelici/zig-qmp#3b36358feb2c950ba6513306482aca529a2ceccfe9ad97a5cc3d95c01f6887d0",
             .hash = "qmp-0.1.0-yuhglLonAAATQ3cy3-q_5yJIsuoMfb7VcMs6_FcNu563",
         },
+        .zig_nerd_symbols = .{
+            .url = "git+https://github.com/SimoneFelici/zig-nerd-symbols#70c63f52d1b9b61ff4ace9644e806d5749a8d22cc9c8f54dfb8cd1ca2cb85a24",
+            .hash = "zig_nerd_symbols-0.1.1-omi7FURHAAAHgbJg5DqJSXftSF9fWLUeF_C23Aisf0Yg",
+        },
     },
     .paths = .{
         "build.zig",

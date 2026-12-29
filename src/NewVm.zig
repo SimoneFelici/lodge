@@ -1,5 +1,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
+const nerd = @import("nerd_symbols").glyphs;
+
 const Vm = @import("Vm.zig");
 const VmConfig = @import("VmConfig.zig");
 const VmSettings = @import("VmSettings.zig");
@@ -36,7 +38,7 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.diskSlider();
     self.settings.isoPicker();
 
-    const clicked = dvui.buttonIcon(@src(), "Create", dvui.entypo.save, .{}, .{}, .{ .style = .highlight, .gravity_x = 1.0 });
+    const clicked = dvui.button(@src(), nerd.md_content_save, .{}, .{ .font = .find(.{ .family = "nerd" }), .style = .highlight, .gravity_x = 1.0 });
     if (!clicked and !enter) return false;
 
     self.create(name, vms_dir) catch |err| {

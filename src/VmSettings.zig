@@ -1,5 +1,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
+const nerd = @import("nerd_symbols").glyphs;
+
 const VmConfig = @import("VmConfig.zig");
 const Host = @import("Host.zig");
 
@@ -63,11 +65,11 @@ pub fn isoPicker(self: *VmSettings) void {
     var row = dvui.box(@src(), .{ .dir = .horizontal }, .{ .expand = .horizontal });
     defer row.deinit();
 
-    if (dvui.buttonIcon(@src(), "Browse", dvui.entypo.folder, .{}, .{}, .{ .gravity_x = 1.0 })) {
+    if (dvui.button(@src(), nerd.md_folder_open, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0 })) {
         const win = dvui.currentWindow();
         c.SDL_ShowOpenFileDialog(isoSelected, win, win.backend.impl.window, &iso_filter, 1, null, false);
     }
-    if (self.iso != null and dvui.buttonIcon(@src(), "Remove", dvui.entypo.cross, .{}, .{}, .{ .gravity_x = 1.0, .style = .err })) {
+    if (self.iso != null and dvui.button(@src(), nerd.md_close, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .style = .err })) {
         self.iso = null;
         dvui.dataRemove(null, .zero, "iso");
     }

@@ -1,5 +1,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
+const nerd = @import("nerd_symbols").glyphs;
+
 const Vm = @import("Vm.zig");
 const VmSettings = @import("VmSettings.zig");
 const Host = @import("Host.zig");
@@ -32,7 +34,7 @@ pub fn frame(self: *EditVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.memorySlider(host);
     self.settings.isoPicker();
 
-    if (!dvui.buttonIcon(@src(), "Save", dvui.entypo.save, .{}, .{}, .{ .style = .highlight, .gravity_x = 1.0 })) return false;
+    if (!dvui.button(@src(), nerd.md_content_save, .{}, .{ .font = .find(.{ .family = "nerd" }), .style = .highlight, .gravity_x = 1.0 })) return false;
 
     self.save(vm, vms_dir) catch |err| {
         dvui.toast(@src(), .{

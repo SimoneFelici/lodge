@@ -1,6 +1,8 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const known_folders = @import("known_folders");
+const nerd = @import("nerd_symbols").glyphs;
+
 const Vm = @import("Vm.zig");
 const NewVm = @import("NewVm.zig");
 const EditVm = @import("EditVm.zig");
@@ -52,6 +54,7 @@ var vms: []Vm = &.{};
 pub fn appInit(win: *dvui.Window) !void {
     const init = dvui.App.main_init.?;
     const arena = init.arena.allocator();
+    try win.addFont("nerd", @import("nerd_symbols").font, null);
 
     // lodge folders
     vms_dir = try openDir(.data);
@@ -92,7 +95,7 @@ pub fn appFrame() !dvui.App.Result {
     });
     defer background.deinit();
 
-    if (dvui.buttonIcon(@src(), "New VM", dvui.entypo.plus, .{}, .{}, .{ .style = .highlight })) new_vm = .{ .open = true };
+    if (dvui.button(@src(), nerd.md_plus, .{}, .{ .font = .find(.{ .family = "nerd" }), .style = .highlight })) new_vm = .{ .open = true };
 
     vmList();
 
@@ -149,7 +152,7 @@ fn vmList() void {
         const connection = connections.get(vm.folder);
         const state: Connection.State = if (connection) |open| open.state.load(.acquire) else .stopped;
         switch (state) {
-            .stopped => if (dvui.buttonIcon(@src(), "Start", dvui.entypo.controller_play, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .highlight })) {
+            .stopped => if (dvui.button(@src(), nerd.md_play, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .gravity_y = 0.5, .style = .highlight })) {
                 startVm(vm) catch |err| dvui.dialog(@src(), .{}, .{
                     .id_extra = i,
                     .title = vm.config.name,
@@ -161,8 +164,8 @@ fn vmList() void {
             },
             .starting => dvui.label(@src(), "Starting", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
             .running => {
-                if (dvui.buttonIcon(@src(), "Shut down", dvui.entypo.controller_stop, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 })) connection.?.send("system_powerdown");
-                if (dvui.buttonIcon(@src(), "Force off", dvui.entypo.power_plug, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .err })) {
+                if (dvui.button(@src(), nerd.md_power, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .gravity_y = 0.5 })) connection.?.send("system_powerdown");
+                if (dvui.button(@src(), nerd.md_power_plug_off, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .gravity_y = 0.5, .style = .err })) {
                     dvui.dialog(@src(), .{ .folder = vm.folder }, .{
                         .id_extra = i,
                         .title = vm.config.name,
@@ -176,7 +179,7 @@ fn vmList() void {
             },
         }
 
-        if (dvui.buttonIcon(@src(), "Edit", dvui.entypo.pencil, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 })) edit_vm = .open(vm);
+        if (dvui.button(@src(), nerd.md_pencil, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .gravity_y = 0.5 })) edit_vm = .open(vm);
     }
 
     // New VMs are at the bottom
