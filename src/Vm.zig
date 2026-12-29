@@ -37,7 +37,7 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir, 
     defer log.close(io);
 
     // VM unix socket
-    const socket_path = try std.fmt.allocPrint(arena, "{s}/{s}.sock", .{ runtime_path, vm.folder });
+    const socket_path = try vm.socketPath(arena, runtime_path);
     std.Io.Dir.cwd().deleteFile(io, socket_path) catch |err| switch (err) {
         error.FileNotFound => {},
         else => return err,
@@ -81,4 +81,8 @@ pub fn list(arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) ![]Vm {
     }
 
     return vms.items;
+}
+
+pub fn socketPath(vm: Vm, arena: std.mem.Allocator, runtime_path: []const u8) ![]const u8 {
+    return std.fmt.allocPrint(arena, "{s}/{s}.sock", .{ runtime_path, vm.folder });
 }

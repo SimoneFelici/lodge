@@ -6,11 +6,13 @@ const NewVm = @import("NewVm.zig");
 const EditVm = @import("EditVm.zig");
 const Host = @import("Host.zig");
 const Settings = @import("Settings.zig");
+const Connection = @import("Connection.zig");
 
 var new_vm: NewVm = .{};
 var edit_vm: EditVm = .{};
 var host: Host = undefined;
 var runtime_path: []const u8 = undefined;
+var connections: std.StringHashMapUnmanaged(*Connection) = .empty;
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -69,6 +71,10 @@ pub fn appInit(win: *dvui.Window) !void {
 
 pub fn appDeinit(win: *dvui.Window) void {
     _ = win;
+    const init = dvui.App.main_init.?;
+    var iterator = connections.valueIterator();
+    while (iterator.next()) |connection| connection.*.close(init.gpa, init.io);
+    connections.deinit(init.gpa);
     vms_dir.close(dvui.App.main_init.?.io);
     config_dir.close(dvui.App.main_init.?.io);
 }
@@ -135,15 +141,20 @@ fn vmList() void {
 
         dvui.label(@src(), "{s}", .{vm.config.name}, .{ .gravity_y = 0.5 });
 
-        if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
-            vm.start(dvui.currentWindow().arena(), dvui.io, vms_dir, runtime_path) catch |err| dvui.dialog(@src(), .{}, .{
-                .id_extra = i,
-                .title = vm.config.name,
-                .message = switch (err) {
-                    error.DiskNotFound => "disk.qcow2 is missing from the virtual machine folder",
-                    else => @errorName(err),
-                },
-            });
+        const state: Connection.State = if (connections.get(vm.folder)) |connection| connection.state.load(.acquire) else .stopped;
+        switch (state) {
+            .stopped => if (dvui.button(@src(), "Start", .{}, .{ .gravity_x = 1.0, .style = .highlight })) {
+                startVm(vm) catch |err| dvui.dialog(@src(), .{}, .{
+                    .id_extra = i,
+                    .title = vm.config.name,
+                    .message = switch (err) {
+                        error.DiskNotFound => "disk.qcow2 is missing from the virtual machine folder",
+                        else => @errorName(err),
+                    },
+                });
+            },
+            .starting => dvui.label(@src(), "Starting", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
+            .running => dvui.label(@src(), "Running", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
         }
 
         if (dvui.button(@src(), "Edit", .{}, .{ .gravity_x = 1.0 })) edit_vm = .open(vm);
@@ -187,6 +198,18 @@ fn updateOrder() !void {
     const order = try arena.alloc([]const u8, vms.len);
     for (order, vms) |*folder, vm| folder.* = vm.folder;
     settings.order = order;
+}
+
+fn startVm(vm: Vm) !void {
+    const gpa = dvui.App.main_init.?.gpa;
+    const window = dvui.currentWindow();
+
+    if (connections.fetchRemove(vm.folder)) |old| old.value.close(gpa, dvui.io);
+
+    try vm.start(window.arena(), dvui.io, vms_dir, runtime_path);
+    const connection = try Connection.open(gpa, dvui.io, window, try vm.socketPath(window.arena(), runtime_path));
+    errdefer connection.close(gpa, dvui.io);
+    try connections.put(gpa, vm.folder, connection);
 }
 
 test {
