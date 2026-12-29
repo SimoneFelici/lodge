@@ -162,7 +162,17 @@ fn vmList() void {
             .starting => dvui.label(@src(), "Starting", .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 }),
             .running => {
                 if (dvui.buttonIcon(@src(), "Shut down", dvui.entypo.controller_stop, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5 })) connection.?.send("system_powerdown");
-                if (dvui.buttonIcon(@src(), "Force off", dvui.entypo.power_plug, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .err })) connection.?.send("quit");
+                if (dvui.buttonIcon(@src(), "Force off", dvui.entypo.power_plug, .{}, .{}, .{ .gravity_x = 1.0, .gravity_y = 0.5, .style = .err })) {
+                    dvui.dialog(@src(), .{ .folder = vm.folder }, .{
+                        .id_extra = i,
+                        .title = vm.config.name,
+                        .message = "Unsaved work in the virtual machine will be lost.",
+                        .ok_label = "Force off",
+                        .cancel_label = "Cancel",
+                        .default = .cancel,
+                        .callafterFn = forceOff,
+                    });
+                }
             },
         }
 
@@ -224,6 +234,14 @@ fn connect(vm: Vm, window: *dvui.Window) !void {
     const connection = try Connection.open(init.gpa, init.io, window, try vm.socketPath(window.arena(), runtime_path));
     errdefer connection.close(init.gpa, init.io);
     try connections.put(init.gpa, vm.folder, connection);
+}
+
+fn forceOff(id: dvui.Id, response: dvui.enums.DialogResponse) !void {
+    if (response != .ok) return;
+
+    const folder = dvui.dataGetSlice(null, id, "folder", []u8) orelse return;
+    const connection = connections.get(folder) orelse return;
+    if (connection.state.load(.acquire) == .running) connection.send("quit");
 }
 
 test {
