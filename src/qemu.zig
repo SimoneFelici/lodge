@@ -7,6 +7,7 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
 
     try list.appendSlice(arena, &.{
         "qemu-system-x86_64",
+        "-nodefaults",
         "-accel",
         "kvm",
         "-machine",
@@ -20,7 +21,7 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
         "-vga",
         "virtio",
         "-display",
-        "gtk",
+        "gtk,window-close=off",
         "-device",
         "qemu-xhci",
         "-device",
@@ -31,8 +32,8 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
         "virtio-blk-pci,drive=disk",
         "-chardev",
         try std.fmt.allocPrint(arena, "socket,id=qmp,fd={d},server=on,wait=off", .{socket}),
-        "-mon",
-        "chardev=qmp,mode=control",
+        "-object",
+        "monitor-qmp,id=monitor,chardev=qmp",
     });
 
     if (config.iso) |iso| {

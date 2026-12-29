@@ -177,6 +177,15 @@ fn vmList() void {
                     });
                 }
             },
+            .failed => {
+                connections.fetchRemove(vm.folder).?.value.close(dvui.App.main_init.?.gpa, dvui.io);
+                dvui.dialog(@src(), .{}, .{
+                    .id_extra = i,
+                    .title = vm.config.name,
+                    .message = vm.readLog(dvui.currentWindow().arena(), dvui.io, vms_dir) catch |err| @errorName(err),
+                    .max_size = .{ .w = 600, .h = 400 },
+                });
+            },
         }
 
         if (dvui.button(@src(), nerd.md_pencil, .{}, .{ .font = .find(.{ .family = "nerd" }), .gravity_x = 1.0, .gravity_y = 0.5 })) edit_vm = .open(vm);

@@ -4,7 +4,7 @@ const qmp = @import("qmp");
 
 const Connection = @This();
 
-pub const State = enum(u8) { starting, running, stopped };
+pub const State = enum(u8) { starting, running, stopped, failed };
 
 stream: std.Io.net.Stream,
 read_buffer: [4 * 1024]u8,
@@ -37,12 +37,12 @@ pub fn close(self: *Connection, gpa: std.mem.Allocator, io: std.Io) void {
 
 /// read VM socket until QEMU closes
 fn listen(self: *Connection, gpa: std.mem.Allocator, window: *dvui.Window) void {
-    defer self.setState(.stopped, window);
-
     self.client = qmp.Client.init(gpa, &self.reader.interface, &self.writer.interface) catch |err| {
         std.log.err("cannot connect to QEMU: {t}", .{err});
+        self.setState(.failed, window);
         return;
     };
+    defer self.setState(.stopped, window);
     self.setState(.running, window);
 
     while (self.client.next(gpa)) |next| {

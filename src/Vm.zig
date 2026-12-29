@@ -57,6 +57,21 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir, 
     });
 }
 
+/// Read latest QEMU VM log
+pub fn readLog(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) ![]const u8 {
+    const vm_dir = try vms_dir.openDir(io, vm.folder, .{});
+    defer vm_dir.close(io);
+
+    const log = try vm_dir.readFileAlloc(io, "qemu.log", arena, .unlimited);
+
+    const last = std.mem.cutLast(u8, log, "qemu-system-x86_64: ") orelse return log;
+    const message = last[1];
+
+    if (!std.mem.startsWith(u8, message, "-")) return message;
+    const option = std.mem.cut(u8, message, ": ") orelse return message;
+    return option[1];
+}
+
 /// Lists folders with a config.zon
 pub fn list(arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir) ![]Vm {
     var vms: std.ArrayList(Vm) = .empty;
