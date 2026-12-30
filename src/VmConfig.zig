@@ -12,8 +12,28 @@ iso: ?[]const u8 = null,
 gpu_acceleration: bool = true,
 network: Network = .nat,
 
-pub const Os = enum { linux, windows };
 pub const Network = enum { nat, off };
+pub const Os = enum {
+    linux,
+    bsd,
+    windows,
+
+    /// ISO 9660
+    pub fn fromIso(io: std.Io, path: []const u8) !Os {
+        const file = try std.Io.Dir.openFileAbsolute(io, path, .{});
+        defer file.close(io);
+
+        var descriptor: [2048]u8 = undefined;
+        const len = try file.readPositionalAll(io, &descriptor, 16 * descriptor.len);
+        if (len < descriptor.len or !std.mem.eql(u8, descriptor[0..6], "\x01CD001")) return error.NotAnIso;
+
+        const system = descriptor[8..40];
+        const publisher = descriptor[318..446];
+        if (std.mem.find(u8, system, "BSD") != null) return .bsd;
+        if (std.mem.find(u8, publisher, "MICROSOFT") != null) return .windows;
+        return .linux;
+    }
+};
 
 pub fn parse(arena: std.mem.Allocator, source: [:0]const u8) !VmConfig {
     var diagnostics: std.zon.parse.Diagnostics = undefined;

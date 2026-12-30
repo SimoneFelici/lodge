@@ -50,7 +50,7 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
     try list.appendSlice(arena, &.{ "-audiodev", "pa,id=audio" });
     switch (config.os) {
         .linux => try list.appendSlice(arena, &.{ "-device", "virtio-sound-pci,audiodev=audio,streams=1" }),
-        .windows => try list.appendSlice(arena, &.{ "-device", "ich9-intel-hda", "-device", "hda-output,audiodev=audio" }),
+        .bsd, .windows => try list.appendSlice(arena, &.{ "-device", "ich9-intel-hda", "-device", "hda-output,audiodev=audio" }),
     }
 
     // Network

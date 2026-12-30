@@ -91,5 +91,8 @@ fn isoSelected(userdata: ?*anyopaque, files: [*c]const [*c]const u8, _: c_int) c
     if (files[0] == null) return;
     const path: []const u8 = std.mem.span(files[0]);
     dvui.dataSetSlice(win, .zero, "iso", path);
+    if (VmConfig.Os.fromIso(dvui.io, path)) |os| {
+        dvui.dataSet(win, .zero, "os", os);
+    } else |err| std.log.warn("cannot detect the OS: {t}", .{err});
     dvui.refresh(win, @src(), null);
 }

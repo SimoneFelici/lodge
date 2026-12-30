@@ -10,6 +10,7 @@ const Host = @import("Host.zig");
 const NewVm = @This();
 
 open: bool = false,
+os: VmConfig.Os = .linux,
 settings: VmSettings = .{},
 
 pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
@@ -32,6 +33,22 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
     const name = name_entry.textGet();
     const enter = name_entry.enter_pressed;
     name_entry.deinit();
+
+    {
+        var row = dvui.box(@src(), .{ .dir = .horizontal }, .{});
+        defer row.deinit();
+        var group = dvui.radioGroup(@src(), .{}, .{ .label = .{ .text = "Operating system" } });
+        defer group.deinit();
+
+        if (dvui.dataGet(null, .zero, "os", VmConfig.Os)) |os| {
+            self.os = os;
+            dvui.dataRemove(null, .zero, "os");
+        }
+
+        if (dvui.radio(@src(), self.os == .linux, "Linux", .{})) self.os = .linux;
+        if (dvui.radio(@src(), self.os == .bsd, "BSD", .{})) self.os = .bsd;
+        if (dvui.radio(@src(), self.os == .windows, "Windows", .{})) self.os = .windows;
+    }
 
     self.settings.coresSlider(host);
     self.settings.memorySlider(host);
@@ -60,7 +77,7 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
 fn create(self: *NewVm, name: []const u8, vms_dir: std.Io.Dir) !void {
     var config: VmConfig = .{
         .name = std.mem.trim(u8, name, &std.ascii.whitespace),
-        .os = .linux,
+        .os = self.os,
     };
     self.settings.apply(&config);
     try Vm.create(dvui.currentWindow().arena(), dvui.io, vms_dir, config, self.settings.disk_gib);
