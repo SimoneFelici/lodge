@@ -5,6 +5,7 @@ const VmConfig = @import("VmConfig.zig");
 pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Handle) ![]const []const u8 {
     var list: std.ArrayList([]const u8) = .empty;
 
+    // VM
     try list.appendSlice(arena, &.{
         "qemu-system-x86_64",
         "-nodefaults",
@@ -18,28 +19,41 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
         try std.fmt.allocPrint(arena, "sockets=1,cores={d},threads=1", .{config.cores}),
         "-m",
         try std.fmt.allocPrint(arena, "{d}M", .{config.ram_mib}),
-        "-vga",
-        "virtio",
-        "-display",
-        "gtk,window-close=off",
-        "-device",
-        "qemu-xhci",
-        "-device",
-        "usb-tablet",
-        "-blockdev",
-        "driver=qcow2,node-name=disk,discard=unmap,file.driver=file,file.filename=disk.qcow2",
-        "-device",
-        "virtio-blk-pci,drive=disk",
+    });
+
+    // QMP
+    try list.appendSlice(arena, &.{
         "-chardev",
         try std.fmt.allocPrint(arena, "socket,id=qmp,fd={d},server=on,wait=off", .{socket}),
         "-object",
         "monitor-qmp,id=monitor,chardev=qmp",
     });
 
+    // Display
+    try list.appendSlice(arena, &.{ "-vga", "virtio", "-display", "gtk,window-close=off" });
+
+    // Input
+    try list.appendSlice(arena, &.{ "-device", "qemu-xhci", "-device", "usb-tablet" });
+
+    // Disks
+    try list.appendSlice(arena, &.{
+        "-blockdev",
+        "driver=qcow2,node-name=disk,discard=unmap,file.driver=file,file.filename=disk.qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk",
+    });
     if (config.iso) |iso| {
         try list.appendSlice(arena, &.{ "-cdrom", iso });
     }
 
+    // Audio
+    try list.appendSlice(arena, &.{ "-audiodev", "pa,id=audio" });
+    switch (config.os) {
+        .linux => try list.appendSlice(arena, &.{ "-device", "virtio-sound-pci,audiodev=audio,streams=1" }),
+        .windows => try list.appendSlice(arena, &.{ "-device", "ich9-intel-hda", "-device", "hda-output,audiodev=audio" }),
+    }
+
+    // Network
     switch (config.network) {
         .nat => try list.appendSlice(arena, &.{ "-nic", "user,model=virtio-net-pci" }),
         .off => try list.appendSlice(arena, &.{ "-nic", "none" }),
