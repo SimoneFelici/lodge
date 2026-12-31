@@ -30,7 +30,16 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
     });
 
     // Display
-    try list.appendSlice(arena, &.{ "-vga", "virtio", "-display", "gtk,window-close=off" });
+    if (config.gpu_acceleration and config.os == .linux) {
+        try list.appendSlice(arena, &.{
+            "-device",
+            "virtio-vga-gl,hostmem=8G,blob=on,venus=on",
+            "-display",
+            "gtk,gl=on,window-close=off",
+        });
+    } else {
+        try list.appendSlice(arena, &.{ "-vga", "virtio", "-display", "gtk,window-close=off" });
+    }
 
     // Input
     try list.appendSlice(arena, &.{ "-device", "qemu-xhci", "-device", "usb-tablet" });

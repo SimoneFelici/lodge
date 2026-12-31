@@ -33,6 +33,7 @@ pub fn frame(self: *EditVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.coresSlider(host);
     self.settings.memorySlider(host);
     self.settings.isoPicker();
+    self.settings.gpuCheckbox(vm.config.os);
 
     if (!dvui.button(@src(), nerd.md_content_save, .{}, .{ .font = .find(.{ .family = "nerd" }), .style = .highlight, .gravity_x = 1.0 })) return false;
 

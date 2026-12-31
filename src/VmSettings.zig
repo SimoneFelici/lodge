@@ -14,12 +14,14 @@ cores: u32 = 4,
 ram_gib: u32 = 4,
 disk_gib: u32 = 64,
 iso: ?[]const u8 = null,
+gpu_acceleration: bool = true,
 
 pub fn fromConfig(config: VmConfig) VmSettings {
     return .{
         .cores = config.cores,
         .ram_gib = config.ram_mib / 1024,
         .iso = config.iso,
+        .gpu_acceleration = config.gpu_acceleration,
     };
 }
 
@@ -76,10 +78,16 @@ pub fn isoPicker(self: *VmSettings) void {
     dvui.label(@src(), "{s}", .{if (self.iso) |path| std.fs.path.basename(path) else "No ISO selected"}, .{ .gravity_y = 0.5 });
 }
 
+pub fn gpuCheckbox(self: *VmSettings, os: VmConfig.Os) void {
+    if (os != .linux) return;
+    _ = dvui.checkbox(@src(), &self.gpu_acceleration, "3D acceleration", .{});
+}
+
 pub fn apply(self: VmSettings, config: *VmConfig) void {
     config.cores = self.cores;
     config.ram_mib = self.ram_gib * 1024;
     config.iso = self.iso;
+    config.gpu_acceleration = self.gpu_acceleration;
 }
 
 fn isoSelected(userdata: ?*anyopaque, files: [*c]const [*c]const u8, _: c_int) callconv(.c) void {

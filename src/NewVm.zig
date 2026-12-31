@@ -54,6 +54,7 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
     self.settings.memorySlider(host);
     self.settings.diskSlider();
     self.settings.isoPicker();
+    self.settings.gpuCheckbox(self.os);
 
     const clicked = dvui.button(@src(), nerd.md_content_save, .{}, .{ .font = .find(.{ .family = "nerd" }), .style = .highlight, .gravity_x = 1.0 });
     if (!clicked and !enter) return false;
