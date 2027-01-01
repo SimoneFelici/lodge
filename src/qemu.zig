@@ -1,5 +1,9 @@
 const std = @import("std");
+
 const VmConfig = @import("VmConfig.zig");
+
+const uefi_code = "/usr/share/edk2/x64/OVMF_CODE.4m.fd";
+pub const uefi_vars = "/usr/share/edk2/x64/OVMF_VARS.4m.fd";
 
 /// QEMU cmds
 pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Handle) ![]const []const u8 {
@@ -20,6 +24,16 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
         "-m",
         try std.fmt.allocPrint(arena, "{d}M", .{config.ram_mib}),
     });
+
+    // Firmware
+    if (config.firmware == .uefi) {
+        try list.appendSlice(arena, &.{
+            "-drive",
+            "if=pflash,format=raw,readonly=on,file=" ++ uefi_code,
+            "-drive",
+            "if=pflash,format=raw,file=uefi-vars.fd",
+        });
+    }
 
     // QMP
     try list.appendSlice(arena, &.{

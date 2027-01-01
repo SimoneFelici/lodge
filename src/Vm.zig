@@ -25,6 +25,8 @@ pub fn create(
 
     try qemu.createDisk(arena, io, vm_dir, disk_gib);
     try config.save(io, vm_dir);
+
+    if (config.firmware == .uefi) try std.Io.Dir.copyFile(.cwd(), qemu.uefi_vars, vm_dir, "uefi-vars.fd", io, .{});
 }
 
 pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir, runtime_path: []const u8) !void {

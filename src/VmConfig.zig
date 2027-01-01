@@ -11,6 +11,9 @@ ram_mib: u32 = 4096,
 iso: ?[]const u8 = null,
 gpu_acceleration: bool = true,
 network: Network = .nat,
+firmware: Firmware = .bios,
+
+pub const Firmware = enum { uefi, bios };
 
 pub const Network = enum { nat, off };
 pub const Os = enum {

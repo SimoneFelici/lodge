@@ -12,6 +12,7 @@ const NewVm = @This();
 open: bool = false,
 os: VmConfig.Os = .linux,
 settings: VmSettings = .{},
+firmware: VmConfig.Firmware = .uefi,
 
 pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
     if (!self.open) return false;
@@ -50,6 +51,16 @@ pub fn frame(self: *NewVm, vms_dir: std.Io.Dir, host: Host) bool {
         if (dvui.radio(@src(), self.os == .windows, "Windows", .{})) self.os = .windows;
     }
 
+    {
+        var row = dvui.box(@src(), .{ .dir = .horizontal }, .{});
+        defer row.deinit();
+        var group = dvui.radioGroup(@src(), .{}, .{ .label = .{ .text = "Firmware" } });
+        defer group.deinit();
+
+        if (dvui.radio(@src(), self.firmware == .uefi, "UEFI", .{})) self.firmware = .uefi;
+        if (dvui.radio(@src(), self.firmware == .bios, "BIOS", .{})) self.firmware = .bios;
+    }
+
     self.settings.coresSlider(host);
     self.settings.memorySlider(host);
     self.settings.diskSlider();
@@ -80,6 +91,7 @@ fn create(self: *NewVm, name: []const u8, vms_dir: std.Io.Dir) !void {
     var config: VmConfig = .{
         .name = std.mem.trim(u8, name, &std.ascii.whitespace),
         .os = self.os,
+        .firmware = self.firmware,
     };
     self.settings.apply(&config);
     try Vm.create(dvui.currentWindow().arena(), dvui.io, vms_dir, config, self.settings.disk_gib);
