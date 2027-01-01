@@ -7,7 +7,7 @@ const uefi_secure_code = "/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd";
 pub const uefi_vars = "/usr/share/edk2/x64/OVMF_VARS.4m.fd";
 
 /// QEMU cmds
-pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Handle) ![]const []const u8 {
+pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Handle, tpm: ?std.Io.File.Handle) ![]const []const u8 {
     var list: std.ArrayList([]const u8) = .empty;
 
     // VM
@@ -36,6 +36,18 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
             try std.fmt.allocPrint(arena, "if=pflash,format=raw,readonly=on,file={s}", .{if (secure) uefi_secure_code else uefi_code}),
             "-drive",
             "if=pflash,format=raw,file=uefi-vars.fd",
+        });
+    }
+
+    // TPM
+    if (tpm) |fd| {
+        try list.appendSlice(arena, &.{
+            "-chardev",
+            try std.fmt.allocPrint(arena, "socket,id=tpm,fd={d}", .{fd}),
+            "-tpmdev",
+            "emulator,id=tpm,chardev=tpm",
+            "-device",
+            "tpm-crb,tpmdev=tpm",
         });
     }
 

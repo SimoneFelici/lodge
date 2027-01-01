@@ -15,6 +15,7 @@ var edit_vm: EditVm = .{};
 var host: Host = undefined;
 var runtime_path: []const u8 = undefined;
 var connections: std.StringHashMapUnmanaged(*Connection) = .empty;
+var closing: bool = false;
 
 pub const dvui_app: dvui.App = .{
     .config = .{ .startFn = startOptions },
@@ -104,6 +105,22 @@ pub fn appFrame() !dvui.App.Result {
     if (created or edited) {
         loadVms() catch |err| std.log.err("cannot read VM list: {t}", .{err});
         settings.save(dvui.io, config_dir) catch |err| std.log.err("cannot save settings.zon: {t}", .{err});
+    }
+
+    if (!vmsRunning()) return if (closing) .close else .ok;
+
+    for (dvui.events()) |*event| {
+        if ((event.evt == .window and event.evt.window.action == .close) or (event.evt == .app and event.evt.app.action == .quit)) {
+            event.handle(@src(), dvui.currentWindow().data());
+            dvui.dialog(@src(), .{}, .{
+                .title = "Virtual machines running",
+                .message = "Closing lodge will force off all running VMs.",
+                .ok_label = "Force off",
+                .cancel_label = "Cancel",
+                .default = .cancel,
+                .callafterFn = closeLodge,
+            });
+        }
     }
 
     return .ok;
@@ -254,6 +271,20 @@ fn forceOff(id: dvui.Id, response: dvui.enums.DialogResponse) !void {
     const folder = dvui.dataGetSlice(null, id, "folder", []u8) orelse return;
     const connection = connections.get(folder) orelse return;
     if (connection.state.load(.acquire) == .running) connection.send("quit");
+}
+
+fn vmsRunning() bool {
+    var iterator = connections.valueIterator();
+    while (iterator.next()) |connection| if (connection.*.state.load(.acquire) == .running) return true;
+    return false;
+}
+
+fn closeLodge(_: dvui.Id, response: dvui.enums.DialogResponse) !void {
+    if (response != .ok) return;
+
+    closing = true;
+    var iterator = connections.valueIterator();
+    while (iterator.next()) |connection| if (connection.*.state.load(.acquire) == .running) connection.*.send("quit");
 }
 
 test {

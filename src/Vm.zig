@@ -49,14 +49,62 @@ pub fn start(vm: Vm, arena: std.mem.Allocator, io: std.Io, vms_dir: std.Io.Dir, 
     defer server.deinit(io);
     const socket: std.Io.File = .{ .handle = server.socket.handle, .flags = .{ .nonblocking = false } };
 
-    _ = try std.process.spawn(io, .{
-        .argv = try qemu.args(arena, vm.config, socket.handle),
+    // Required by Windows 11
+    const tpm: ?std.Io.File = if (vm.config.os == .windows and vm.config.firmware == .uefi) try startTpm(arena, io, vm_dir) else null;
+    defer if (tpm) |file| file.close(io);
+
+    const process = try std.process.spawn(io, .{
+        .argv = try qemu.args(arena, vm.config, socket.handle, if (tpm) |file| file.handle else null),
         .cwd = .{ .dir = vm_dir },
         .stdin = .ignore,
         .stdout = .{ .file = log },
         .stderr = .{ .file = log },
-        .inherit_files = &.{socket},
+        .inherit_files = if (tpm) |file| &.{ socket, file } else &.{socket},
     });
+    (try std.Thread.spawn(.{}, waitExit, .{ process, io })).detach();
+}
+
+fn waitExit(process: std.process.Child, io: std.Io) void {
+    var child = process;
+    _ = child.wait(io) catch {};
+}
+
+/// Create TPM socket
+fn startTpm(arena: std.mem.Allocator, io: std.Io, vm_dir: std.Io.Dir) !std.Io.File {
+    const linux = std.os.linux;
+
+    try vm_dir.createDirPath(io, "tpm");
+
+    var pair: [2]linux.fd_t = undefined;
+    switch (linux.errno(linux.socketpair(linux.AF.UNIX, linux.SOCK.STREAM | linux.SOCK.CLOEXEC, 0, &pair))) {
+        .SUCCESS => {},
+        else => |err| return std.posix.unexpectedErrno(err),
+    }
+    const qemu_socket: std.Io.File = .{ .handle = pair[0], .flags = .{ .nonblocking = false } };
+    errdefer qemu_socket.close(io);
+    const swtpm_socket: std.Io.File = .{ .handle = pair[1], .flags = .{ .nonblocking = false } };
+    defer swtpm_socket.close(io);
+
+    const process = try std.process.spawn(io, .{
+        .argv = &.{
+            "swtpm",
+            "socket",
+            "--tpm2",
+            "--tpmstate",
+            "dir=tpm",
+            "--log",
+            "file=swtpm.log,truncate",
+            "--ctrl",
+            try std.fmt.allocPrint(arena, "type=unixio,clientfd={d},terminate", .{swtpm_socket.handle}),
+        },
+        .cwd = .{ .dir = vm_dir },
+        .stdin = .ignore,
+        .stdout = .ignore,
+        .stderr = .ignore,
+        .inherit_files = &.{swtpm_socket},
+    });
+    (try std.Thread.spawn(.{}, waitExit, .{ process, io })).detach();
+    return qemu_socket;
 }
 
 /// Read latest QEMU VM log
