@@ -64,7 +64,7 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
 
     // Network
     switch (config.network) {
-        .nat => try list.appendSlice(arena, &.{ "-nic", "user,model=virtio-net-pci" }),
+        .nat => try list.appendSlice(arena, &.{ "-nic", "passt,model=virtio-net-pci" }),
         .off => try list.appendSlice(arena, &.{ "-nic", "none" }),
     }
 
