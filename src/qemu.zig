@@ -3,6 +3,7 @@ const std = @import("std");
 const VmConfig = @import("VmConfig.zig");
 
 const uefi_code = "/usr/share/edk2/x64/OVMF_CODE.4m.fd";
+const uefi_secure_code = "/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd";
 pub const uefi_vars = "/usr/share/edk2/x64/OVMF_VARS.4m.fd";
 
 /// QEMU cmds
@@ -27,9 +28,12 @@ pub fn args(arena: std.mem.Allocator, config: VmConfig, socket: std.Io.File.Hand
 
     // Firmware
     if (config.firmware == .uefi) {
+        // Use Secure Boot on Windows
+        const secure = config.os == .windows;
+        if (secure) try list.appendSlice(arena, &.{ "-global", "driver=cfi.pflash01,property=secure,value=on" });
         try list.appendSlice(arena, &.{
             "-drive",
-            "if=pflash,format=raw,readonly=on,file=" ++ uefi_code,
+            try std.fmt.allocPrint(arena, "if=pflash,format=raw,readonly=on,file={s}", .{if (secure) uefi_secure_code else uefi_code}),
             "-drive",
             "if=pflash,format=raw,file=uefi-vars.fd",
         });
